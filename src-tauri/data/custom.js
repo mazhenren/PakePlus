@@ -104,7 +104,41 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
     // 原料清单导航链接：a[href="/raw-materials"]，内含 lucide-package 包装图标 + 「原料清单」文本
     //   基类锚定专属路由 a[href="/raw-materials"]（非裸 div/*），叠加 :has(svg.lucide-package) 二级约束——
     //   与「数据资产状态」「制剂关联观察」「供需墙」「专栏」同款 :has 用法，符合铁律（:has 前必带专属基类）；沿用 CSS 预注入层零闪烁
-    'a[href="/raw-materials"]:has(svg.lucide-package)'
+    'a[href="/raw-materials"]:has(svg.lucide-package)',
+    // 品种工作台头部卡片 —— 【收窄】只隐藏卡片内的两个子块，保留药品名 h1 与副标题 p
+    //   卡片容器：div.rounded-2xl.border.border-slate-200.bg-white.p-5.shadow-sm.md:p-7
+    //   用「卡片 class 链 + 子代组合符 >」把命中范围锁死在卡片内部，避免 mt-1/text-gray-500、flex flex-wrap 等
+    //   偏通用的 class 在页面其它位置被误伤。
+    //   ⚠️ 原规则为整卡隐藏（div...md:p-7:has(a[href$="supply-wall"])），会连药品名标题一起隐藏；已按新需求收窄为下面两条。
+    // ① 查看次数块：<div class="mt-1 text-xs text-gray-500">本周 N 次查看 · 累计 M 次</div>
+    'div.rounded-2xl.border.border-slate-200.bg-white.p-5.shadow-sm.md\\:p-7 > div.mt-1.text-xs.text-gray-500',
+    // ② 按钮区：<div class="flex flex-wrap items-center gap-2 mt-3">「我有货」「我求购」「查看供需墙 →」</div>
+    'div.rounded-2xl.border.border-slate-200.bg-white.p-5.shadow-sm.md\\:p-7 > div.flex.flex-wrap.items-center.gap-2.mt-3',
+    // 「该品种的供需」卡片（整块隐藏）：shadcn 风格 Card 容器 div.rounded-xl.border.bg-card.text-card-foreground.shadow
+    //   该 class 组合属于通用 Card 基础样式，在同页多卡片场景会重复 → 仅靠它无法唯一定位，
+    //   叠加 :has(a[href$="supply-wall"]) 二级约束：本卡头部「查看全部」与空态「供需墙」按钮的 href 均指向 /supply-wall。
+    //   ⚠️ 用 $= 后缀匹配而非 = —— 站内该链接 href 存在前导空格（源码为 " /supply-wall"），精确匹配会落空。
+    //   基类为带 5 条 class 约束的 div（非裸 div），且卡片不会嵌套同名卡片，符合铁律、无传递性连坐风险；整块隐藏
+    //   （「该品种的供需」标题 + 查看全部 + 空态文案「暂无 … 的供需信息」+ 我有货/我求购/供需墙 按钮）
+    'div.rounded-xl.border.bg-card.text-card-foreground.shadow:has(a[href$="supply-wall"])',
+    // 查看次数统计 span（span.ml-2.text-[11px].text-gray-400.align-middle）：文本「本周 N 次查看 · 累计 M 次」
+    //   ⚠️ 此前只用 TARGET_TEXTS 文本子串匹配，实测未生效。根因：文本层要求文本节点内容与关键词逐字符一致，
+    //      而页面实际渲染的空格常是 &nbsp;(U+00A0)、分隔符可能是其它中缀点变体（• / ・），肉眼相同但 indexOf 落空。
+    //   改用 CSS 选择器直接锚定 —— 文字内容与数字变化均不影响命中，且走 CSS 预注入层零闪烁、无需等待文本渲染。
+    //   基类 = span + 该元素专属 4 类组合（ml-2 / text-[11px] / text-gray-400 / align-middle），非裸标签、无 :has() 传递性风险。
+    //   注：本规则是唯一负责该元素的规则 —— 按需求「隐藏元素本身、不按文字隐藏」，已撤掉原先的文本子串规则。
+    'span.ml-2.text-\\[11px\\].text-gray-400.align-middle',
+    // 「最新文章」区块（section[id 由 aria-labelledby 指代]）：
+    //   aria-labelledby="articles-heading" 为全站唯一标识 → 直接锚定该属性即可精准命中整块，
+    //   无需 :has()，从根本上规避其传递性连坐风险（与「供需速览」section 同款手法）；
+    //   整块隐藏（Insights 眉标 + 「最新文章」标题 + 「进入专栏」链接 + 文章列表 ol 全部在内）
+    'section[aria-labelledby="articles-heading"]',
+    // 供需墙入口卡片（a.group...rounded-2xl...md:p-5）：
+    //   ⚠️ 该元素 href 值带【前导空格】（源码为 href=" /supply-wall"），故用 $= 后缀匹配而非 = 精确匹配，
+    //      否则 a[href="/supply-wall"] 因多一个空格而不命中（这类前导空格常来自模板拼接，肉眼易忽略）。
+    //   叠加 :has(svg.lucide-boxes) 二级约束 —— 该卡片的 boxes 图标区别于导航链接的 package 图标，
+    //   基类为特定 <a> 元素（非裸 div/*），符合铁律；整块隐藏（图标 + 「供需」标题 + 描述文字）
+    'a[href$="supply-wall"]:has(svg.lucide-boxes)'
   ];
 
   // 二、文本关键词目标（按文本内容匹配，隐藏其父元素）
@@ -119,6 +153,10 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
     '未来升级方向',
     // 下一步关联说明段落（内联 style p，文本为其直接子节点 → 整块隐藏该 p）
     '下一步将关联 CDE 原料药登记'
+    // 说明：查看次数统计 span（本周 N 次查看 · 累计 M 次）**不走文本匹配**。
+    //   需求是「隐藏该 HTML 元素本身，而非按文字隐藏」→ 已由 TARGET_SELECTORS 中的
+    //   'span.ml-2.text-\\[11px\\].text-gray-400.align-middle' 元素选择器直接锚定（与文字内容无关，数字变动不受影响）。
+    //   这里不再保留文本子串规则，避免文本层误伤及字符差异（&nbsp; / 点号字形）导致的静默失效。
   ];
 
   // 三、文本替换（修改元素内的文字内容）
@@ -129,7 +167,14 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
     // "AI 综合判断" → "综合判断"
     { selector: 'p.text-sm.font-semibold.mb-2.text-ink-900', from: 'AI 综合判断', to: '综合判断' },
     // "情报局看板基于公开渠道整理..." → "集采情报基于公开渠道整理..."
-    { selector: 'p.text-xs.text-ink-400', from: '情报局看板基于公开渠道整理数据，仅供研究参考，不构成投资或采购建议。', to: '集采情报基于公开渠道整理数据，仅供研究参考，不构成投资或采购建议。' }
+    { selector: 'p.text-xs.text-ink-400', from: '情报局看板基于公开渠道整理数据，仅供研究参考，不构成投资或采购建议。', to: '集采情报基于公开渠道整理数据，仅供研究参考，不构成投资或采购建议。' },
+    // 顶部徽标「有料 · 医药数据与情报工作台」→ 去掉「有料 · 」前缀，保留「医药数据与情报工作台」
+    //   元素：p.inline-flex ... rounded-full border-white/15 bg-white/10 ... text-teal-200，内含 svg.lucide-sparkles 星芒图标
+    //   选择器用 [class*=] 子串约束（规避 border-white/15、gap-1.5 等在 CSS 中的斜杠/点号转义问题）
+    //     + :has(svg.lucide-sparkles) 唯一图标约束；基类为 <p> 且带两条 class 约束，非裸标签
+    //   from 只取「有料 · 」前缀（不含后半句），对页面文案微调更耐受；to 为空串 = 剥离该前缀。
+    //   ⚠️ 该 <p> 内含 <svg> 图标，必须走「按文本节点替换」分支，否则 el.textContent 整体赋值会把图标一起抹掉
+    { selector: 'p[class*="text-teal-200"][class*="rounded-full"]:has(svg.lucide-sparkles)', from: '有料 · ', to: '' }
   ];
 
   // 四、内容插入（在指定锚点元素前/后插入 HTML 片段）
@@ -263,6 +308,18 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
   // 第二层：文本节点扫描（CSS 无法匹配文本内容，走 JS 层）
   // ============================================================
 
+  // 文本归一化（用于文本子串匹配，规避「肉眼相同、字符不同」导致的匹配落空）：
+  //   ① 剔除全部空白 —— 含半角空格 U+0020、不换行空格 &nbsp;(U+00A0)、窄空格 U+2007/202F、
+  //      零宽空格 U+200B、换行/制表等。页面渲染出来的空格常为 &nbsp;，与脚本内的半角空格并不等同，
+  //      这是文本匹配失败最常见的原因；
+  //   ② 统一中缀点字形 —— · U+00B7 / • U+2022 / ・ U+30FB / ‧ U+2027 / ∙ U+2219 全部归一为 U+00B7。
+  //   归一后匹配只看「可见字符序列」，与空格数量、点号字形无关，关键词无需改写。
+  function normalizeForMatch(s) {
+    return String(s)
+      .replace(/[\s\u200B]+/g, '')                      // \s 已覆盖 U+00A0 / U+202F / U+FEFF 等
+      .replace(/[\u2022\u30FB\u2027\u2219\uFF65]/g, '\u00B7');
+  }
+
   function scanTextNodes(root) {
     if (!TARGET_TEXTS.length) return 0;
     if (!root) return 0;
@@ -277,11 +334,15 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
 
     var textNode;
     while ((textNode = walker.nextNode())) {
-      var text = textNode.nodeValue;
-      if (!text || !text.trim()) continue;
+      var raw = textNode.nodeValue;
+      if (!raw || !raw.trim()) continue;
+
+      // 归一化后再匹配：对 &nbsp;、零宽字符、点号字形差异免疫
+      var text = normalizeForMatch(raw);
+      if (!text) continue;
 
       for (var i = 0; i < TARGET_TEXTS.length; i++) {
-        if (text.indexOf(TARGET_TEXTS[i]) !== -1) {
+        if (text.indexOf(normalizeForMatch(TARGET_TEXTS[i])) !== -1) {
           var parent = textNode.parentNode;
           if (parent && parent.nodeType === Node.ELEMENT_NODE) {
             // 避免重复隐藏
@@ -316,6 +377,57 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
   // 第三层：文本替换
   // ============================================================
 
+  // ---- 文本替换的两个底层工具 -------------------------------------------------
+
+  // 中缀点各字形（· U+00B7 / • U+2022 / ・ U+30FB / ‧ U+2027 / ∙ U+2219）
+  var DOT_CHARS = '\u00B7\u2022\u30FB\u2027\u2219';
+  // 空白类：\s 已覆盖 &nbsp;(U+00A0)、U+202F、U+FEFF、\t\n\r 等，另补零宽空格 U+200B。
+  // 用 * (零或多个) 而非 + —— 容忍「有料·医药」这类无空格写法与「有料 · 医药」同时命中。
+  var LOOSE_WS = '[\\s\\u200B]*';
+
+  // 把「原文」编译为宽松正则，规避页面渲染字符与脚本写法不一致导致的替换落空：
+  //   ① 空白序列 → 任意空白（"有料 · " 不只能匹配半角空格，也能匹配 &nbsp;）；
+  //   ② 中缀点各字形互通（· 与 • / ・ 视为同一字符）；
+  //   ③ 其余字符一律字面转义，避免 . * + ? ( ) 等正则元字符被误解释。
+  function buildLooseRegex(from) {
+    var out = '';
+    var pendingWs = false;
+    for (var i = 0; i < from.length; i++) {
+      var ch = from.charAt(i);
+      if (/\s/.test(ch) || ch === '\u200B') {   // \s 含半角空格、&nbsp;、换行、制表
+        pendingWs = true;                        // 连续空白折叠为单个空白组
+        continue;
+      }
+      if (pendingWs) { out += LOOSE_WS; pendingWs = false; }
+      if (DOT_CHARS.indexOf(ch) !== -1) { out += '[' + DOT_CHARS + ']'; continue; }
+      out += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    if (pendingWs) out += LOOSE_WS;
+    return new RegExp(out);
+  }
+
+  // 按文本节点替换：只改 Text 节点的 nodeValue，不触碰任何子元素。
+  //   ⚠️ 关键：绝不可用 el.textContent = ... 整体赋值 —— 那会把元素内的 <svg> 图标等子节点一并抹掉。
+  //   to 用函数返回，避免 to 中的 $& / $1 被当作替换占位符。
+  function replaceInTextNodes(root, from, to) {
+    var re = buildLooseRegex(from);
+    var changed = 0;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var v = node.nodeValue;
+      if (!v) continue;
+      var nv = v.replace(re, function () { return to; });
+      if (nv !== v) {
+        node.nodeValue = nv;
+        changed++;
+      }
+    }
+    return changed;
+  }
+
+  // ---- 文本替换主流程 ---------------------------------------------------------
+
   function performReplacements() {
     if (!TARGET_REPLACEMENTS.length) return;
 
@@ -325,9 +437,19 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
       var els = document.querySelectorAll(cfg.selector);
       for (var j = 0; j < els.length; j++) {
         var el = els[j];
-        if (el.textContent.indexOf(cfg.from) !== -1) {
-          el.textContent = el.textContent.replace(cfg.from, cfg.to);
-          log('Replaced text in "' + cfg.selector + '": ' + cfg.from + ' -> ' + cfg.to);
+
+        // ① 优先按文本节点替换 → 完整保留 <svg> 等子元素结构
+        var n = replaceInTextNodes(el, cfg.from, cfg.to);
+
+        // ② 兜底：文案被框架拆成多个文本节点时单节点不匹配，若元素内【无任何子元素】
+        //    （此时整体赋值不会丢失元素，属安全场景）则退回整体 textContent 替换
+        if (n === 0 && !el.querySelector('*') && el.textContent.indexOf(cfg.from) !== -1) {
+          el.textContent = el.textContent.replace(cfg.from, function () { return cfg.to; });
+          n = 1;
+        }
+
+        if (n > 0) {
+          log('Replaced text in "' + cfg.selector + '": "' + cfg.from + '" -> "' + cfg.to + '" (' + n + ' text node)');
         }
       }
     }
@@ -498,6 +620,16 @@ window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("
 
           // 文本节点扫描（仅扫描新增的子树）
           scanTextNodes(node);
+        }
+
+        // characterData 变更补齐：框架仅更新文本内容（如查看次数 0 → 1）时不会产生 addedNodes，
+        // 只扫 addedNodes 会漏掉这类「内容变出来的」目标 → 回扫变更文本所在父元素的整棵子树。
+        // 安全性：隐藏只改 inline style（attribute 变更，未被 observe），不会触发观察器回调，无死循环。
+        if (mutations[i].type === 'characterData' && mutations[i].target) {
+          var tParent = mutations[i].target.parentNode;
+          if (tParent && tParent.nodeType === Node.ELEMENT_NODE) {
+            scanTextNodes(tParent);
+          }
         }
       }
 
